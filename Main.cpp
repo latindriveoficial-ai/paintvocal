@@ -158,9 +158,12 @@ public:
         for (auto* x : b) addAndMakeVisible (x);
         open.onClick = [this] {
             chooser = std::make_unique<juce::FileChooser> ("Abrir voz", juce::File(), "*.wav;*.aif;*.aiff;*.flac");
-            chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
-                [safe = juce::Component::SafePointer<Editor> (this)] (const juce::FileChooser& c) {
-                    if (safe != nullptr) { safe->p.load (c.getResult()); safe->repaint(); } });
+            juce::Component::SafePointer<Editor> safe (this);
+            const int flags = juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles;
+            chooser->launchAsync (flags, [safe] (const juce::FileChooser& c)
+            {
+                if (auto* ed = safe.getComponent()) { ed->p.load (c.getResult()); ed->repaint(); }
+            });
         };
         play.onClick = [this] { const juce::SpinLock::ScopedLockType l (p.lock); p.pos = 0; p.playing = ! p.playing; };
         undo.onClick = [this] { move (p.strokes, p.redo); };
